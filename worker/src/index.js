@@ -1,11 +1,9 @@
 // 노션 중계 서버: 위젯이 노션 키 없이 마감일·브리핑·인박스·프로젝트를 읽고, 메모를 쓰고, 인박스와 마감일을 정리하게 한다.
-// 구글 캘린더 일정도 여기서 읽어 준다 (gcal.js: 비공개 주소를 위젯에 두지 않으려고)
 // 기기끼리 합치는 기록(집중·정리 횟수, 고양이 간식)은 노션이 아니라 D1에 둔다 (records.js)
 import { listDeadlines, monthDeadlines, createMemo, latestBriefing } from "./routes.js";
 import { listInbox, listAreas, linkArea, archive, trash } from "./inbox.js";
 import { listProjects, setDeadline, archiveProject } from "./projects.js";
 import { getRecords, addRecord, useSnack, importRecords } from "./records.js";
-import { monthEvents } from "./gcal.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") ?? "";
@@ -38,7 +36,6 @@ export default {
     try {
       if (route === "GET /dday") return json(await listDeadlines(env), 200, cors);
       if (route === "GET /calendar") return json(await monthDeadlines(env, url.searchParams.get("month")), 200, cors);
-      if (route === "GET /events") return json(await monthEvents(env, url.searchParams.get("month")), 200, cors);
       if (route === "GET /briefing") return json(await latestBriefing(env), 200, cors);
       if (route === "POST /memo") return json(await createMemo(env, await request.json()), 201, cors);
       if (route === "GET /inbox") return json(await listInbox(env), 200, cors);
