@@ -34,8 +34,8 @@
   - `inbox/` 인박스 정리: 프로젝트·영역·자원 연결이 모두 비고 보관 안 한 자료를 카드로 보여 주고 영역·자원 연결·보관·삭제(두 번 눌러야 하고 노션 휴지통으로). 30초마다·화면을 다시 볼 때 새로 고치고, 빠른 메모 저장 신호(`memo-saved`)를 받으면 바로 다시 본다
 - `tools/stamp.mjs` 배포용 복사본에 버전 붙이기 (Actions가 실행)
 - `tools/pixelate.py` 물 그림 원본 → `shared/img/water.png` (180칸으로 줄여 겹별로 다시 그리고, 끝과 처음이 이어지게 잘라 붙여 150×46). 원본 그림은 저장소에 올리지 않는다. 그림은 뒤집어 잇지 않는다(데칼코마니처럼 보여서 사용자가 싫어함)
-- `worker/` 노션 키를 숨기는 중계 서버 (`GET /dday`, `GET /calendar?month=YYYY-MM`, `POST /memo`, `GET /briefing`, `GET /inbox`, `GET /areas`, `POST /inbox/<id>/area`·`/archive`·`/trash`, `GET /projects`, `POST /projects/<id>/deadline`·`/archive`, 기록 `GET /records?day=`·`POST /records`·`POST /records/snack/use`·`POST /records/import`)
-  - `src/routes.js` 마감일·메모·브리핑, `src/inbox.js` 인박스, `src/projects.js` 프로젝트(연결된 영역 이름 `areas` 포함)·마감일 정하기, `src/notion.js` 노션 호출·글자 도우미·소속 확인(`pageInSource`), `src/records.js` 기기끼리 합치는 기록(노션이 아니라 D1 `pool-records`, 표는 `schema.sql`)
+- `worker/` 노션 키를 숨기는 중계 서버 (`GET /dday`, `GET /calendar?month=YYYY-MM`, 구글 캘린더 일정 `GET /events?month=YYYY-MM`, `POST /memo`, `GET /briefing`, `GET /inbox`, `GET /areas`, `POST /inbox/<id>/area`·`/archive`·`/trash`, `GET /projects`, `POST /projects/<id>/deadline`·`/archive`, 기록 `GET /records?day=`·`POST /records`·`POST /records/snack/use`·`POST /records/import`)
+  - `src/routes.js` 마감일·메모·브리핑, `src/inbox.js` 인박스, `src/projects.js` 프로젝트(연결된 영역 이름 `areas` 포함)·마감일 정하기, `src/notion.js` 노션 호출·글자 도우미·소속 확인(`pageInSource`), `src/gcal.js`·`src/ical.js` 구글 캘린더 일정(비밀 값 `GCAL_ICS_URL`의 iCal 글을 읽어 한국 시간 날짜별로. 되풀이 일정은 흔한 규칙만 푼다. 테스트는 `worker/`에서 `node --test test/`. 지금은 코세어 엣지 달력 위젯만 쓴다), `src/records.js` 기기끼리 합치는 기록(노션이 아니라 D1 `pool-records`, 표는 `schema.sql`)
 
 ## 디자인 규칙
 - 물과 픽셀 테마를 벗어나지 않는다. 글꼴은 Galmuri(숫자는 GalmuriMono11). 픽셀 글꼴이라 11 계열은 12px, 9 계열은 10px의 배수에서만 또렷하다. 크기는 `--size-*` 토큰(배수로 내려 맞춤)만 쓰고, 작은 글자(`--size-small`)는 `--font-small`·`--font-digit-small`(9 계열)과 짝지어 쓴다. 제목 표시줄은 `--size-bar`(12px)로 창 크기와 상관없이 고정이다.
@@ -57,7 +57,7 @@
 - 노션 키·위젯 열쇠·노션 데이터 소스 ID는 Worker 비밀 값(`wrangler secret`)과 `worker/.dev.vars`에만 둔다. 둘 다 깃에서 제외돼 있다.
 - 열쇠가 든 임베드 주소는 `worker/embed-urls.txt`(깃 제외)에 있다. 노션에는 사용자가 직접 붙여 넣는다.
 - 열쇠 값을 읽어 화면에 출력하지 않는다(앱 권한 검사에서도 막힌다). 필요하면 셸 변수로만 쓴다.
-- 노션 키는 사용자가 `npx wrangler secret put NOTION_TOKEN`으로 직접 넣는다.
+- 노션 키는 사용자가 `npx wrangler secret put NOTION_TOKEN`으로 직접 넣는다. 구글 캘린더 비공개 주소도 같은 방법으로(`GCAL_ICS_URL`).
 
 ## 노션 연결
 - 노션 통합 「솔티 위젯」에 프로젝트 목록·자료함·브리핑·영역·자원 DB 접근 권한이 있어야 한다. 기능은 콘텐츠 읽기·삽입·업데이트.
