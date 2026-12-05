@@ -11,8 +11,8 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 
 [vars]
-# "null" 은 iCUE 위젯(코세어 엣지)의 출처. 열쇠(ACCESS_KEY) 검사는 출처와 상관없이 한다
-ALLOWED_ORIGINS = "https://ch4d0tt13.github.io,http://localhost:5174,null"
+# "file://" 과 "null" 은 iCUE 위젯(코세어 엣지)의 출처: 서버를 부를 때(fetch)는 "file://" 로 온다 (서버 기록으로 확인함). 열쇠(ACCESS_KEY) 검사는 출처와 상관없이 한다
+ALLOWED_ORIGINS = "https://ch4d0tt13.github.io,http://localhost:5174,null,file://"
 
 # 기기끼리 합치는 기록(집중·정리 횟수, 고양이 간식). 표는 schema.sql
 [[d1_databases]]
