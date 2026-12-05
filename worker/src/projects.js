@@ -6,6 +6,7 @@ import { listAreas, outsideArea } from "./inbox.js";
 
 const PROJECT_MAX = 100;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const NEXT_MAX = 2000; // 노션 글자 칸에 한 덩이로 적을 수 있는 길이
 
 // skip: 빼고 볼 영역의 이름 (없으면 전부)
 export async function listProjects(env, skip) {
@@ -44,6 +45,16 @@ export async function finishNext(env, pageId) {
   await pageInSource(env, pageId, env.PROJECT_SOURCE_ID);
   await notion(env, `/pages/${pageId}`, { properties: { "다음 할 일": { rich_text: [] } } }, "PATCH");
   return { ok: true };
+}
+
+// 다음 할 일을 다시 적는다 (엣지 화면의 할 일 위젯이 방금 비운 것을 되돌릴 때). 글자만 적는다: 원래 글의 굵기·링크는 돌아오지 않는다
+export async function setNext(env, pageId, body) {
+  const text = String(body?.text ?? "").trim();
+  if (!text) throw httpError(400, "empty");
+  if (text.length > NEXT_MAX) throw httpError(413, "too long");
+  await pageInSource(env, pageId, env.PROJECT_SOURCE_ID);
+  await notion(env, `/pages/${pageId}`, { properties: { "다음 할 일": { rich_text: [{ type: "text", text: { content: text } }] } } }, "PATCH");
+  return { ok: true, next: text };
 }
 
 // 보관: 「보관」 칸을 켠다 (노션에서 끄면 되돌릴 수 있다)

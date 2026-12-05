@@ -2,7 +2,7 @@
 // 기기끼리 합치는 기록(집중·정리 횟수, 고양이 간식)은 노션이 아니라 D1에 둔다 (records.js)
 import { listDeadlines, monthDeadlines, createMemo, latestBriefing } from "./routes.js";
 import { listInbox, listAreas, linkArea, archive, trash } from "./inbox.js";
-import { listProjects, setDeadline, archiveProject, finishNext } from "./projects.js";
+import { listProjects, setDeadline, archiveProject, finishNext, setNext } from "./projects.js";
 import { getRecords, addRecord, useSnack, importRecords } from "./records.js";
 
 function corsHeaders(request, env) {
@@ -53,11 +53,12 @@ export default {
       if (request.method === "POST" && action === "archive") return json(await archive(env, pageId), 200, cors);
       if (request.method === "POST" && action === "trash") return json(await trash(env, pageId), 200, cors);
 
-      // POST /projects/<페이지 id>/deadline · /archive · /next-done
-      const [, projectId, projectAction] = url.pathname.match(/^\/projects\/([^/]+)\/(deadline|archive|next-done)$/) ?? [];
+      // POST /projects/<페이지 id>/deadline · /archive · /next-done · /next
+      const [, projectId, projectAction] = url.pathname.match(/^\/projects\/([^/]+)\/(deadline|archive|next-done|next)$/) ?? [];
       if (request.method === "POST" && projectAction === "deadline") return json(await setDeadline(env, projectId, await request.json()), 200, cors);
       if (request.method === "POST" && projectAction === "archive") return json(await archiveProject(env, projectId), 200, cors);
       if (request.method === "POST" && projectAction === "next-done") return json(await finishNext(env, projectId), 200, cors);
+      if (request.method === "POST" && projectAction === "next") return json(await setNext(env, projectId, await request.json()), 200, cors);
       return json({ error: "not found" }, 404, cors);
     } catch (err) {
       return json({ error: err.message }, err.status ?? 500, cors);
