@@ -1,4 +1,5 @@
 // 프로젝트 카드: 보관 안 한 프로젝트를 마감일 순서로 보여 주고, 마감일을 정하거나 지우고, 보관한다.
+// 「다음 할 일」 칸의 글도 같이 보내고(엣지 화면의 할 일 위젯이 쓴다), 마쳤으면 그 칸을 비운다.
 // 연결된 영역·자원 이름도 함께 보내서 위젯이 영역마다 카드 색을 나눈다
 import { notion, httpError, plainText, notArchived, pageInSource } from "./notion.js";
 import { listAreas } from "./inbox.js";
@@ -20,6 +21,7 @@ export async function listProjects(env) {
     id: page.id,
     name: plainText(page.properties["이름"].title) || "제목 없음",
     date: page.properties["마감일"].date?.start?.slice(0, 10) ?? null,
+    next: plainText(page.properties["다음 할 일"]?.rich_text ?? []).trim(),
     areas: (page.properties["영역·자원 연결"]?.relation ?? []).map((r) => areaName.get(r.id)).filter(Boolean),
     url: page.url,
   }));
@@ -32,6 +34,13 @@ export async function setDeadline(env, pageId, body) {
   await pageInSource(env, pageId, env.PROJECT_SOURCE_ID);
   await notion(env, `/pages/${pageId}`, { properties: { 마감일: { date: date && { start: date } } } }, "PATCH");
   return { ok: true, date };
+}
+
+// 다음 할 일을 마쳤다: 「다음 할 일」 칸을 비운다 (프로젝트는 그대로. 지운 글은 노션에서 다시 적어야 한다)
+export async function finishNext(env, pageId) {
+  await pageInSource(env, pageId, env.PROJECT_SOURCE_ID);
+  await notion(env, `/pages/${pageId}`, { properties: { "다음 할 일": { rich_text: [] } } }, "PATCH");
+  return { ok: true };
 }
 
 // 보관: 「보관」 칸을 켠다 (노션에서 끄면 되돌릴 수 있다)
