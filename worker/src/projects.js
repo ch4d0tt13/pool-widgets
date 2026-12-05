@@ -2,19 +2,22 @@
 // 「다음 할 일」 칸의 글도 같이 보내고(엣지 화면의 할 일 위젯이 쓴다), 마쳤으면 그 칸을 비운다.
 // 연결된 영역·자원 이름도 함께 보내서 위젯이 영역마다 카드 색을 나눈다
 import { notion, httpError, plainText, notArchived, pageInSource } from "./notion.js";
-import { listAreas } from "./inbox.js";
+import { listAreas, outsideArea } from "./inbox.js";
 
 const PROJECT_MAX = 100;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function listProjects(env) {
+// skip: 빼고 볼 영역의 이름 (없으면 전부)
+export async function listProjects(env, skip) {
+  const allAreas = listAreas(env);
+  const outside = skip ? outsideArea(await allAreas, skip) : [];
   const [{ results }, areas] = await Promise.all([
     notion(env, `/data_sources/${env.PROJECT_SOURCE_ID}/query`, {
-      filter: notArchived,
+      filter: { and: [notArchived, ...outside] },
       sorts: [{ property: "마감일", direction: "ascending" }],
       page_size: PROJECT_MAX,
     }),
-    listAreas(env),
+    allAreas,
   ]);
   const areaName = new Map(areas.map((a) => [a.id, a.name]));
   return results.map((page) => ({

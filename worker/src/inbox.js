@@ -54,6 +54,13 @@ export async function listAreas(env) {
   }));
 }
 
+// 이름이 skip 인 영역에 연결된 것을 빼는 조건들 (?skip=<영역 이름>. skip 이 없거나 그런 영역이 없으면 조건 없음).
+// 프로젝트 목록과 마감일이 쓴다: 엣지 화면의 위젯이 한 영역을 빼고 볼 때. 영역 이름은 소스에 적지 않고 부르는 쪽이 준다
+export function outsideArea(areas, skip) {
+  const area = skip && areas.find((a) => a.name === skip);
+  return area ? [{ property: "영역·자원 연결", relation: { does_not_contain: area.id } }] : [];
+}
+
 // 바꾸기 전에 자료함 소속인지 확인한다 (다른 DB 페이지를 바꾸지 않게)
 const inboxPage = (env, pageId) => pageInSource(env, pageId, env.MEMO_SOURCE_ID);
 

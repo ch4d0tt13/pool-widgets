@@ -1,5 +1,6 @@
 // D-day·달력 읽기·빠른 메모 쓰기·최근 브리핑 읽기
 import { notion, httpError, plainText, blockText, notArchived } from "./notion.js";
+import { listAreas, outsideArea } from "./inbox.js";
 
 const SECTION_LINES = 5; // 브리핑 섹션마다 보여 줄 글머리 수
 const SECTION_MAX = 8; // 보여 줄 섹션 수
@@ -16,13 +17,15 @@ function kstNow() {
   return { date: iso.slice(0, 10), dateTime: `${iso.slice(0, 19)}+09:00` };
 }
 
-// 보관 안 한 프로젝트의 마감일을 날짜순으로 (이름·날짜만 보낸다)
-async function queryDeadlines(env, dateFilters, pageSize) {
+// 보관 안 한 프로젝트의 마감일을 날짜순으로 (이름·날짜만 보낸다). skip: 빼고 볼 영역의 이름 (없으면 전부)
+async function queryDeadlines(env, dateFilters, pageSize, skip) {
+  const outside = skip ? outsideArea(await listAreas(env), skip) : [];
   const { results } = await notion(env, `/data_sources/${env.PROJECT_SOURCE_ID}/query`, {
     filter: {
       and: [
         ...dateFilters.map((date) => ({ property: "마감일", date })),
         notArchived,
+        ...outside,
       ],
     },
     sorts: [{ property: "마감일", direction: "ascending" }],
@@ -35,14 +38,14 @@ async function queryDeadlines(env, dateFilters, pageSize) {
   }));
 }
 
-export const listDeadlines = (env) => queryDeadlines(env, [{ on_or_after: kstNow().date }], DEADLINE_COUNT);
+export const listDeadlines = (env, skip) => queryDeadlines(env, [{ on_or_after: kstNow().date }], DEADLINE_COUNT, skip);
 
 // 한 달 치 마감일 (month = "YYYY-MM")
-export function monthDeadlines(env, month) {
+export function monthDeadlines(env, month, skip) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? "")) throw httpError(400, "month must be YYYY-MM");
   const [y, m] = month.split("-").map(Number);
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
-  return queryDeadlines(env, [{ on_or_after: `${month}-01` }, { before: `${next}-01` }], MONTH_MAX);
+  return queryDeadlines(env, [{ on_or_after: `${month}-01` }, { before: `${next}-01` }], MONTH_MAX, skip);
 }
 
 export async function createMemo(env, body) {

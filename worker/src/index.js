@@ -33,14 +33,15 @@ export default {
 
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname}`;
+    const skip = url.searchParams.get("skip"); // 빼고 볼 영역의 이름 (프로젝트 목록·마감일)
     try {
-      if (route === "GET /dday") return json(await listDeadlines(env), 200, cors);
-      if (route === "GET /calendar") return json(await monthDeadlines(env, url.searchParams.get("month")), 200, cors);
+      if (route === "GET /dday") return json(await listDeadlines(env, skip), 200, cors);
+      if (route === "GET /calendar") return json(await monthDeadlines(env, url.searchParams.get("month"), skip), 200, cors);
       if (route === "GET /briefing") return json(await latestBriefing(env), 200, cors);
       if (route === "POST /memo") return json(await createMemo(env, await request.json()), 201, cors);
       if (route === "GET /inbox") return json(await listInbox(env), 200, cors);
       if (route === "GET /areas") return json(await listAreas(env), 200, cors);
-      if (route === "GET /projects") return json(await listProjects(env), 200, cors);
+      if (route === "GET /projects") return json(await listProjects(env, skip), 200, cors);
       if (route === "GET /records") return json(await getRecords(env, url.searchParams.get("day")), 200, cors);
       if (route === "POST /records") return json(await addRecord(env, await request.json()), 200, cors);
       if (route === "POST /records/snack/use") return json(await useSnack(env, await request.json()), 200, cors);
